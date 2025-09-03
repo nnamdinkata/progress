@@ -1,67 +1,39 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Progress Bar - User View</title>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      height: 100vh;
-      margin: 0;
-      background: #f4f4f4;
-    }
-    .progress-container {
-      width: 80%;
-      max-width: 600px;
-      background: #ddd;
-      border-radius: 20px;
-      overflow: hidden;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
-    }
-    .progress-bar {
-      height: 40px;
-      width: 0%;
-      background: green;
-      text-align: center;
-      line-height: 40px;
-      color: white;
-      font-weight: bold;
-      transition: width 0.4s ease, background 0.4s ease;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Progress Bar - User</title>
+<style>
+  body { font-family: Arial; display:flex; flex-direction:column; align-items:center; justify-content:center; height:100vh; margin:0; background:#f4f4f4; }
+  .progress-container { width:80%; max-width:600px; background:#ddd; border-radius:20px; overflow:hidden; margin-top:20px;}
+  .progress-bar { height:40px; width:0%; text-align:center; line-height:40px; color:white; font-weight:bold; transition: width 0.4s ease, background 0.4s ease; }
+</style>
 </head>
 <body>
-  <h1>Progress Bar</h1>
-  <div class="progress-container">
-    <div class="progress-bar" id="progress-bar">0%</div>
-  </div>
+<h1>Progress Bar</h1>
+<div class="progress-container">
+  <div class="progress-bar" id="progress-bar">0%</div>
+</div>
 
-  <script>
-    function updateBar() {
-      const progressBar = document.getElementById("progress-bar");
-      let value = localStorage.getItem("progressValue") || 0;
-      value = Math.min(Math.max(value, 0), 100); // clamp 0–100
+<script>
+async function fetchProgress() {
+  try {
+    const res = await fetch('/progress');
+    const data = await res.json();
+    const value = Math.min(Math.max(data.value,0),100);
+    const bar = document.getElementById('progress-bar');
+    bar.style.width = value + '%';
+    bar.textContent = value + '%';
+    bar.style.background = value <= 33 ? 'green' : value <= 66 ? 'orange' : 'red';
+  } catch(err) {
+    console.error('Error fetching progress', err);
+  }
+}
 
-      progressBar.style.width = value + "%";
-      progressBar.textContent = value + "%";
-
-      if (value <= 33) {
-        progressBar.style.background = "green";
-      } else if (value <= 66) {
-        progressBar.style.background = "orange";
-      } else {
-        progressBar.style.background = "red";
-      }
-    }
-
-    updateBar();
-    // Refresh periodically in case admin updated it
-    setInterval(updateBar, 2000);
-  </script>
+// Update every 2 seconds
+fetchProgress();
+setInterval(fetchProgress, 2000);
+</script>
 </body>
 </html>
