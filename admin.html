@@ -1,107 +1,77 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Progress Bar - Admin</title>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      height: 100vh;
-      margin: 0;
-      background: #fafafa;
-    }
-    .progress-container {
-      width: 80%;
-      max-width: 600px;
-      background: #ddd;
-      border-radius: 20px;
-      overflow: hidden;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
-      margin-bottom: 20px;
-    }
-    .progress-bar {
-      height: 40px;
-      width: 0%;
-      background: green;
-      text-align: center;
-      line-height: 40px;
-      color: white;
-      font-weight: bold;
-      transition: width 0.4s ease, background 0.4s ease;
-    }
-    .controls {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      justify-content: center;
-    }
-    .controls input, .controls button {
-      padding: 10px;
-      font-size: 16px;
-      border-radius: 8px;
-      border: 1px solid #ccc;
-      cursor: pointer;
-    }
-    .controls input {
-      width: 80px;
-      text-align: center;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Progress Bar - Admin</title>
+<style>
+  body { font-family: Arial; display:flex; flex-direction:column; align-items:center; justify-content:center; height:100vh; margin:0; background:#fafafa; }
+  .progress-container { width:80%; max-width:600px; background:#ddd; border-radius:20px; overflow:hidden; margin-bottom:20px; }
+  .progress-bar { height:40px; width:0%; text-align:center; line-height:40px; color:white; font-weight:bold; transition: width 0.4s ease, background 0.4s ease; }
+  .controls { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+  .controls input, .controls button { padding:10px; font-size:16px; border-radius:8px; border:1px solid #ccc; cursor:pointer; }
+  .controls input { width:80px; text-align:center; }
+</style>
 </head>
 <body>
-  <h1>Admin Panel</h1>
-  <div class="progress-container">
-    <div class="progress-bar" id="progress-bar">0%</div>
-  </div>
+<h1>Admin Panel</h1>
+<div class="progress-container">
+  <div class="progress-bar" id="progress-bar">0%</div>
+</div>
+<div class="controls">
+  <button onclick="changeValue(-10)">-10%</button>
+  <button onclick="changeValue(10)">+10%</button>
+  <input type="number" id="setValue" min="0" max="100" placeholder="0-100">
+  <button onclick="setValue()">Set</button>
+</div>
 
-  <div class="controls">
-    <button onclick="changeValue(-10)">-10%</button>
-    <button onclick="changeValue(10)">+10%</button>
-    <input type="number" id="setValue" min="0" max="100" placeholder="0-100">
-    <button onclick="setValue()">Set</button>
-  </div>
+<script>
+async function fetchProgress() {
+  try {
+    const res = await fetch('/progress');
+    const data = await res.json();
+    updateBar(data.value);
+  } catch(err) { console.error(err); }
+}
 
-  <script>
-    function updateBar() {
-      const progressBar = document.getElementById("progress-bar");
-      let value = localStorage.getItem("progressValue") || 0;
-      value = Math.min(Math.max(value, 0), 100);
+function updateBar(value) {
+  value = Math.min(Math.max(value,0),100);
+  const bar = document.getElementById('progress-bar');
+  bar.style.width = value + '%';
+  bar.textContent = value + '%';
+  bar.style.background = value <= 33 ? 'green' : value <= 66 ? 'orange' : 'red';
+}
 
-      progressBar.style.width = value + "%";
-      progressBar.textContent = value + "%";
+async function setProgress(value) {
+  try {
+    await fetch('/progress', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({value})
+    });
+    fetchProgress();
+  } catch(err){ console.error(err); }
+}
 
-      if (value <= 33) {
-        progressBar.style.background = "green";
-      } else if (value <= 66) {
-        progressBar.style.background = "orange";
-      } else {
-        progressBar.style.background = "red";
-      }
-    }
+function changeValue(delta){
+  const bar = document.getElementById('progress-bar');
+  let value = parseInt(bar.textContent) + delta;
+  value = Math.min(Math.max(value,0),100);
+  setProgress(value);
+}
 
-    function changeValue(delta) {
-      let value = parseInt(localStorage.getItem("progressValue") || 0);
-      value = Math.min(Math.max(value + delta, 0), 100);
-      localStorage.setItem("progressValue", value);
-      updateBar();
-    }
+function setValue(){
+  let input = document.getElementById('setValue').value;
+  let value = parseInt(input);
+  if(!isNaN(value)){
+    value = Math.min(Math.max(value,0),100);
+    setProgress(value);
+  }
+}
 
-    function setValue() {
-      let input = document.getElementById("setValue").value;
-      let value = parseInt(input);
-      if (!isNaN(value)) {
-        value = Math.min(Math.max(value, 0), 100);
-        localStorage.setItem("progressValue", value);
-        updateBar();
-      }
-    }
-
-    updateBar();
-  </script>
+// Load current value
+fetchProgress();
+setInterval(fetchProgress, 2000);
+</script>
 </body>
 </html>
